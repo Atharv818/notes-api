@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci_test_only   # throwaway test database
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Run tests
+        run: docker compose run --rm tests
+
+      - name: Build the image
+        run: docker build -t notes-api:ci .

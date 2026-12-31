@@ -1,0 +1,53 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/notes
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: notes
+    volumes:
+      - notes_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d notes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  test-db:
+    image: postgres:16
+    profiles: ["test"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: notes_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d notes_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  tests:
+    image: python:3.12-slim
+    profiles: ["test"]
+    working_dir: /app
+    volumes:
+      - .:/app
+      - pip_cache:/root/.cache/pip
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@test-db:5432/notes_test
+    command: sh -c "pip install --default-timeout=120 --retries 10 -r requirements-dev.txt && pytest -v"
+    depends_on:
+      test-db:
+        condition: service_healthy
+
+volumes:
+  notes_data:
+  pip_cache:
