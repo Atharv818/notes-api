@@ -41,5 +41,5 @@ def add_note(note: Note):
 @app.delete("/notes/{note_id}")
 def delete_note(note_id: int):
     if not run_query("DELETE FROM notes WHERE id = %s RETURNING id", (note_id,)):
-        raise HTTPException(status_code=404, detail="Note not found")
+        raise HTTPException(status_code=400, detail="Note not found")
     return {"deleted": note_id}
